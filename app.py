@@ -512,7 +512,6 @@ else:
         )
         auth_url, _ = web_flow.authorization_url(
             access_type="offline",
-            include_granted_scopes="true",
             prompt="select_account",
         )
         st.link_button("Connect Google Calendar", auth_url)

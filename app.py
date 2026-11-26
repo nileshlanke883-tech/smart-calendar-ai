@@ -152,10 +152,17 @@ def load_saved_credentials():
             )
             return None
         return creds
-    except Exception:
+    except Exception as exc:
+        # A revoked or unreadable token cannot be reused. Remove it so the
+        # owner can complete a clean OAuth consent flow on the next attempt.
+        try:
+            TOKEN_FILE.unlink(missing_ok=True)
+        except OSError:
+            pass
         st.session_state["saved_token_error"] = (
-            "The saved Google login could not be read or refreshed. "
-            "Connect Google Calendar again."
+            "The saved Google login was invalid and has been cleared "
+            f"({type(exc).__name__}). Click Connect Google Calendar and "
+            "approve access again."
         )
         return None
 
@@ -546,7 +553,7 @@ else:
         )
         auth_url, _ = web_flow.authorization_url(
             access_type="offline",
-            prompt="select_account",
+            prompt="consent select_account",
         )
         st.link_button("Connect Google Calendar", auth_url)
         st.caption("Deployment OAuth is set up for one private app owner. Keep this Streamlit app private.")

@@ -59,7 +59,15 @@ def is_valid_oauth_state(state, client_secret):
         return False
 
 
-def make_google_web_flow(config, state):
+def make_oauth_code_verifier(state, client_secret):
+    """Derive a stable PKCE verifier from the signed, random OAuth state."""
+    digest = hmac.new(
+        client_secret.encode(), f"pkce:{state}".encode(), hashlib.sha256
+    ).digest()
+    return base64.urlsafe_b64encode(digest).decode().rstrip("=")
+
+
+def make_google_web_flow(config, state, code_verifier):
     client_config = {
         "web": {
             "client_id": config["client_id"],
@@ -71,6 +79,10 @@ def make_google_web_flow(config, state):
     }
     flow = Flow.from_client_config(client_config, scopes=SCOPES, state=state)
     flow.redirect_uri = config["redirect_uri"]
+    # The callback runs in a fresh Streamlit request, so restore the same
+    # verifier used to create the authorization URL instead of generating a new one.
+    flow.code_verifier = code_verifier
+    flow.autogenerate_code_verifier = False
     return flow
 
 
@@ -89,7 +101,8 @@ def handle_google_web_callback(config):
         st.query_params.clear()
         return
     try:
-        flow = make_google_web_flow(config, state)
+        code_verifier = make_oauth_code_verifier(state, config["client_secret"])
+        flow = make_google_web_flow(config, state, code_verifier)
         flow.fetch_token(code=code)
         TOKEN_FILE.write_text(flow.credentials.to_json(), encoding="utf-8")
         st.query_params.clear()
@@ -491,7 +504,12 @@ if creds:
 else:
     if web_oauth_config:
         web_state = make_signed_oauth_state(web_oauth_config["client_secret"])
-        web_flow = make_google_web_flow(web_oauth_config, web_state)
+        web_code_verifier = make_oauth_code_verifier(
+            web_state, web_oauth_config["client_secret"]
+        )
+        web_flow = make_google_web_flow(
+            web_oauth_config, web_state, web_code_verifier
+        )
         auth_url, _ = web_flow.authorization_url(
             access_type="offline",
             include_granted_scopes="true",

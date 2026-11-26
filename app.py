@@ -89,7 +89,10 @@ def make_google_web_flow(config, state, code_verifier):
 def handle_google_web_callback(config):
     error = st.query_params.get("error")
     if error:
-        st.error("Google sign-in was cancelled or denied. Try connecting again.")
+        st.session_state["oauth_callback_error"] = (
+            "Google sign-in was cancelled or denied. "
+            f"Google returned: {error}"
+        )
         st.query_params.clear()
         return
     code = st.query_params.get("code")
@@ -97,7 +100,11 @@ def handle_google_web_callback(config):
         return
     state = st.query_params.get("state", "")
     if not is_valid_oauth_state(state, config["client_secret"]):
-        st.error("Google sign-in link expired or could not be verified. Click Connect Google Calendar again.")
+        st.session_state["oauth_callback_error"] = (
+            "Google sign-in callback could not be verified. "
+            "Check that Streamlit's client_secret matches the currently enabled "
+            "secret for this Web OAuth client, then try Connect again."
+        )
         st.query_params.clear()
         return
     try:
@@ -108,7 +115,9 @@ def handle_google_web_callback(config):
         st.query_params.clear()
         st.rerun()
     except Exception as exc:
-        st.error(f"Google sign-in could not finish: {exc}")
+        st.session_state["oauth_callback_error"] = (
+            f"Google sign-in could not finish ({type(exc).__name__}): {exc}"
+        )
         st.query_params.clear()
 
 
@@ -489,6 +498,10 @@ def show_events(service):
 web_oauth_config = get_google_web_config()
 if web_oauth_config:
     handle_google_web_callback(web_oauth_config)
+
+oauth_callback_error = st.session_state.pop("oauth_callback_error", None)
+if oauth_callback_error:
+    st.error(oauth_callback_error)
 
 creds = load_saved_credentials()
 if creds:

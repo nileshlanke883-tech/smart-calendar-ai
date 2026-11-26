@@ -123,22 +123,40 @@ def handle_google_web_callback(config):
 
 def load_saved_credentials():
     """Load a saved token only if it has the current Calendar permission."""
+    st.session_state.pop("saved_token_error", None)
     if not TOKEN_FILE.exists():
         return None
     try:
         token_data = json.loads(TOKEN_FILE.read_text(encoding="utf-8"))
         saved_scopes = set(token_data.get("scopes", []))
         if not set(SCOPES).issubset(saved_scopes):
+            st.session_state["saved_token_error"] = (
+                "Google login returned, but the saved token is missing Calendar "
+                "events permission. Reconnect and allow the Calendar permission."
+            )
             return None
         web_config = get_google_web_config()
         if web_config and token_data.get("client_id") != web_config["client_id"]:
+            st.session_state["saved_token_error"] = (
+                "The saved Google token belongs to a different OAuth client. "
+                "Reconnect using the client ID configured in Streamlit Secrets."
+            )
             return None
         creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES)
         if creds.expired and creds.refresh_token:
             creds.refresh(Request())
             TOKEN_FILE.write_text(creds.to_json(), encoding="utf-8")
-        return creds if creds.valid else None
+        if not creds.valid:
+            st.session_state["saved_token_error"] = (
+                "The saved Google login is no longer valid. Connect Google Calendar again."
+            )
+            return None
+        return creds
     except Exception:
+        st.session_state["saved_token_error"] = (
+            "The saved Google login could not be read or refreshed. "
+            "Connect Google Calendar again."
+        )
         return None
 
 
@@ -504,6 +522,9 @@ if oauth_callback_error:
     st.error(oauth_callback_error)
 
 creds = load_saved_credentials()
+saved_token_error = st.session_state.pop("saved_token_error", None)
+if saved_token_error:
+    st.error(saved_token_error)
 if creds:
     st.success("Google Calendar connected.")
     calendar_service = build("calendar", "v3", credentials=creds)

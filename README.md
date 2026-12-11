@@ -1,52 +1,132 @@
-# Smart Calendar AI
+🤖 Smart AI Chatbot
 
-A local Streamlit app that connects to a Google Calendar and lets you create, view, edit, and delete events. It can also prepare an event draft from a Marathi or English sentence using the OpenAI API.
 
-## Features
 
-- View the next events from the primary Google Calendar.
-- Create events manually or from a natural-language request.
-- Review AI-parsed details before saving.
-- Choose a reminder for new events.
-- Detect overlapping events and require confirmation before creating a conflict.
-- Edit or delete events. Deletion requires a confirmation checkbox.
-- Use Desktop OAuth locally or configure a Web OAuth client for deployment.
+A personal AI chatbot built using Python, Flask, HTML, CSS, JavaScript, and Ollama (Llama 3.2).
 
-The app uses the `Asia/Kolkata` time zone.
 
-## Local setup on Windows PowerShell
 
-```powershell
-cd "C:\Users\Nilesh\Smart_Calender_AI Porject"
-python -m venv venv
-.\venv\Scripts\python.exe -m pip install -r requirements.txt
-```
+🚀 Features
 
-Put the Google OAuth **Desktop** client JSON beside `app.py` and name it `credentials.json`. In Google Cloud, enable Google Calendar API and add your Google account as a test user if the OAuth app is in Testing mode.
 
-To enable AI event drafting, copy `.streamlit\secrets.toml.example` to `.streamlit\secrets.toml`, then put your OpenAI API key in that file. Keep the real key private; API usage may incur charges.
 
-## Run locally
+\- AI-powered chat responses
 
-```powershell
-.\venv\Scripts\python.exe -m streamlit run app.py
-```
+\- Voice input using speech recognition
 
-If the browser does not open automatically, visit `http://localhost:8501`.
+\- Voice output using text-to-speech
 
-## Deployment preparation
+\- Multiple chat sessions
 
-For deployment, create a Google **Web application** OAuth client in the same Google Cloud project. After Streamlit Community Cloud gives you the app URL, set its exact HTTPS URL as the client's authorized redirect URI and add these values to the deployment's Streamlit secrets:
+\- Chat history saved using Local Storage
 
-```toml
-OPENAI_API_KEY = "your-openai-key"
+\- Modern dark-themed interface
 
-[google_oauth]
-client_id = "your-web-client-id"
-client_secret = "your-web-client-secret"
-redirect_uri = "https://your-app-name.streamlit.app/"
-```
 
-Keep the GitHub repository private and the Streamlit app private. This deployment mode is for one private app owner because the Google refresh token is stored on the app server. Do not invite other viewers or make the app public; multi-user support requires separate token storage for each user.
 
-Never commit `credentials.json`, `token.json`, or `.streamlit/secrets.toml`. They are excluded in `.gitignore`.
+🛠️ Technologies Used
+
+
+
+\- Python
+
+\- Flask
+
+\- HTML5
+
+\- CSS3
+
+\- JavaScript
+
+\- Ollama
+
+\- Llama 3.2
+
+\- Local Storage
+
+
+
+📂 Project Structure
+
+
+
+ai-chatbot/
+
+│
+
+├── app.py
+
+├── requirements.txt
+
+├── README.md
+
+│
+
+└── templates/
+
+&#x20;   └── index.html
+
+
+
+⚙️ Installation
+
+
+
+1\. Install Python.
+
+2\. Install Ollama.
+
+3\. Download the AI model:
+
+
+
+ollama pull llama3.2
+
+
+
+4\. Install dependencies:
+
+
+
+pip install -r requirements.txt
+
+
+
+▶️ Run the Project
+
+
+
+Start Ollama, then run:
+
+
+
+python app.py
+
+
+
+Open your browser:
+
+
+
+http://127.0.0.1:5000
+
+
+
+👨‍💻 Developer
+
+
+
+Nilesh Balasaheb Lanke
+
+
+
+Aspiring Data Analyst | Data Science Enthusiast
+
+
+
+📌 Project Status
+
+
+
+Completed — Local Development Version.
+

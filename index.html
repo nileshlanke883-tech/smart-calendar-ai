@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart AI Chatbot</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+}
+
+.app {
+    display: flex;
+    height: 100vh;
+}
+
+.sidebar {
+    width: 260px;
+    background: #172235;
+    padding: 15px;
+    overflow-y: auto;
+}
+
+.sidebar h2 { color: #38bdf8; }
+
+.new-chat {
+    width: 100%;
+    margin-bottom: 15px;
+}
+
+.history-item {
+    padding: 12px;
+    margin: 7px 0;
+    background: #263449;
+    border-radius: 8px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.history-item:hover { background: #334968; }
+
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    min-width: 0;
+}
+
+header {
+    text-align: center;
+    border-bottom: 1px solid #344054;
+}
+
+header h1 { color: #38bdf8; }
+
+#chat-box {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+}
+
+.message {
+    padding: 13px;
+    margin: 12px 0;
+    border-radius: 12px;
+    max-width: 80%;
+    white-space: pre-wrap;
+    line-height: 1.5;
+}
+
+.user {
+    background: #2563eb;
+    margin-left: auto;
+}
+
+.bot { background: #263449; }
+
+.input-area {
+    display: flex;
+    gap: 10px;
+}
+
+input {
+    flex: 1;
+    padding: 14px;
+    border-radius: 10px;
+    border: none;
+    background: #263449;
+    color: white;
+    min-width: 0;
+}
+
+button {
+    padding: 12px 18px;
+    background: #0284c7;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:hover { background: #0369a1; }
+
+@media(max-width:600px) {
+    .sidebar { width: 125px; padding: 8px; }
+    .main { padding: 10px; }
+    .message { max-width: 95%; }
+    button { padding: 10px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <div class="sidebar">
+        <h2>🤖 Smart AI</h2>
+        <button class="new-chat" onclick="newChat()">+ New Chat</button>
+        <h3>Chat History</h3>
+        <div id="history-list"></div>
+    </div>
+
+    <div class="main">
+
+        <header>
+            <h1>Smart AI Chatbot</h1>
+            <p>Your Personal AI Assistant</p>
+        </header>
+
+        <div id="chat-box"></div>
+
+        <div style="text-align:center; margin:10px;">
+            <button onclick="stopVoice()">⏹️ Stop Voice</button>
+            <button onclick="toggleMute()" id="muteBtn">🔊 Mute</button>
+        </div>
+
+        <div class="input-area">
+            <button onclick="startVoice()">🎤</button>
+
+            <input
+                id="message"
+                placeholder="Ask me anything..."
+                onkeydown="if(event.key==='Enter') sendMessage()"
+            >
+
+            <button onclick="sendMessage()">Send ➤</button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+
+let isMuted = false;
+
+let chats = JSON.parse(localStorage.getItem("chats")) || [];
+let activeChatId = null;
+
+
+// SAVE CHAT HISTORY
+function saveChats() {
+    localStorage.setItem("chats", JSON.stringify(chats));
+}
+
+
+// NEW CHAT
+function newChat() {
+    const chat = {
+        id: Date.now(),
+        title: "New Chat",
+        messages: []
+    };
+
+    chats.unshift(chat);
+    activeChatId = chat.id;
+
+    saveChats();
+    renderHistory();
+    renderChat();
+}
+
+
+// RENDER CHAT HISTORY
+function renderHistory() {
+    const list = document.getElementById("history-list");
+    list.innerHTML = "";
+
+    chats.forEach(chat => {
+        const item = document.createElement("div");
+
+        item.className = "history-item";
+        item.textContent = chat.title;
+
+        item.onclick = () => {
+            activeChatId = chat.id;
+            renderChat();
+            renderHistory();
+        };
+
+        if (chat.id === activeChatId) {
+            item.style.border = "1px solid #38bdf8";
+        }
+
+        list.appendChild(item);
+    });
+}
+
+
+// RENDER CHAT
+function renderChat() {
+    const box = document.getElementById("chat-box");
+    box.innerHTML = "";
+
+    const chat = chats.find(c => c.id === activeChatId);
+
+    if (!chat) return;
+
+    chat.messages.forEach(msg => {
+        addMessage(msg.text, msg.type);
+    });
+}
+
+
+// ADD MESSAGE
+function addMessage(text, type) {
+    const box = document.getElementById("chat-box");
+    const div = document.createElement("div");
+
+    div.className = "message " + type;
+    div.textContent = text;
+
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+
+    return div;
+}
+
+
+// SEND MESSAGE
+window.sendMessage = async function() {
+
+    const input = document.getElementById("message");
+    const message = input.value.trim();
+
+    if (!message) return;
+
+    if (!activeChatId) {
+        newChat();
+    }
+
+    const chat = chats.find(c => c.id === activeChatId);
+
+    chat.messages.push({
+        text: message,
+        type: "user"
+    });
+
+    if (chat.title === "New Chat") {
+        chat.title = message.slice(0, 25);
+    }
+
+    saveChats();
+    renderHistory();
+    renderChat();
+
+    input.value = "";
+
+    const loading = addMessage("Thinking...", "bot");
+
+    try {
+
+        const response = await fetch("/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: message
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error("Server error: " + response.status);
+        }
+
+        const data = await response.json();
+
+        loading.textContent = data.reply;
+
+        chat.messages.push({
+            text: data.reply,
+            type: "bot"
+        });
+
+        saveChats();
+
+        speakText(data.reply);
+
+    } catch (error) {
+
+        console.error(error);
+
+        loading.textContent = "Something went wrong!";
+
+        chat.messages.push({
+            text: "Something went wrong!",
+            type: "bot"
+        });
+
+        saveChats();
+    }
+};
+
+
+// TEXT TO SPEECH
+function speakText(text) {
+
+    if (isMuted) return;
+
+    if (!window.speechSynthesis) return;
+
+    const speech = new SpeechSynthesisUtterance(text);
+
+    const voices = window.speechSynthesis.getVoices();
+
+    speech.voice = voices.find(
+        v => v.name.includes("Microsoft Ravi")
+    );
+
+    speech.lang = "en-IN";
+    speech.rate = 1;
+
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(speech);
+}
+
+
+// STOP VOICE
+function stopVoice() {
+    if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+    }
+}
+
+
+// MUTE / UNMUTE
+function toggleMute() {
+
+    isMuted = !isMuted;
+
+    const btn = document.getElementById("muteBtn");
+
+    btn.textContent = isMuted ? "🔇 Unmute" : "🔊 Mute";
+
+    if (isMuted) {
+        stopVoice();
+    }
+}
+
+
+// VOICE INPUT
+function startVoice() {
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        alert("Voice Recognition not supported!");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = "en-IN";
+
+    recognition.onresult = function(event) {
+
+        document.getElementById("message").value =
+            event.results[0][0].transcript;
+
+        sendMessage();
+    };
+
+    recognition.onerror = function(event) {
+        alert("Voice Error: " + event.error);
+    };
+
+    recognition.start();
+}
+
+
+// LOAD CHAT HISTORY
+if (chats.length > 0) {
+    activeChatId = chats[0].id;
+} else {
+    newChat();
+}
+
+renderHistory();
+renderChat();
+
+</script>
+
+</body>
+</html>
